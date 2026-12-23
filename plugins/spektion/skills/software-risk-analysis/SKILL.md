@@ -88,10 +88,12 @@ Both filters run server-side, so `total_count` is the size of the filtered set r
 
 ### Step 6: Check Source Packages (Supply Chain)
 
-Installed software is not the only supply-chain surface: projects on the fleet pull open-source packages through lockfiles. Call `search_packages` with `finding_status: known` to list packages that match a malicious-package advisory, with `asset_count` and the advisory text in `intelligence`.
+Installed software is not the only supply-chain surface: projects on the fleet pull open-source packages through lockfiles. Call `search_packages` with `finding_status: known` to list packages that match a malicious-package advisory, with `asset_count` and the matched advisories in `intelligence` (advisory `id`, `summary`, `published` and `url`).
 
 - **`intelligence_status` has three values, and only one of them is a finding.** `known_issues` means an advisory matched. `no_known_issues` means the package was checked and nothing matched. `not_checked` means it was never compared with the feed (a private registry, or the feed was unavailable): report it as unchecked, never as safe.
 - For each flagged package, call `get_package_details` with its `package_id` to list the assets carrying it, with hostname, domain, IP, score and Business Impact tier.
+- The same call returns each advisory in full: `details`, `affects_all_versions`, `affected_versions`, `affected_ranges` and `references`. In a range, `fixed_in` is the first fixed version and `affected_through` the last affected one; either can be null. Recommend an upgrade only to a `fixed_in` version. When the advisory affects all versions, or names no fixed version, recommend removing the package instead. Malicious-package advisories usually have no fix.
+- To ask about one machine or group of machines, pass `hostname` to `search_packages`. `asset_count` and the seen dates then cover only matching assets.
 - Pass `asset_id` as well only when the question is who installed it or from which project folder: the response then lists that asset's commands with time, username and working directory, which identify people.
 - Page both tools with `offset` while `truncated` is true; counts cover only assets the caller can see, within any asset scope.
 
@@ -138,7 +140,7 @@ If not available, proceed with Spektion data only. All enrichment is additive, n
 | Check network behavior | `search_network_activity` | `software_name` (required), `limit` |
 | Find runtime detections | `search_detections` | `name`, `category`, `platform`, `sort_by`, `limit`, `offset` |
 | Find risky executables | `search_executables` | `platform`, `is_signed`, `is_linked_to_software`, `sort_by`, `limit`, `offset` — paging and `total_count` need a server carrying spektionapi#374 |
-| Find malicious packages | `search_packages` | `finding_status` (known, none), `name`, `version`, `registry_source`, `last_seen_after`, `last_seen_before`, `sort_by`, `limit`, `offset` |
+| Find malicious packages | `search_packages` | `finding_status` (known, none), `name`, `version`, `registry_source`, `hostname`, `last_seen_after`, `last_seen_before`, `sort_by`, `limit`, `offset` |
 | Assets carrying a package | `get_package_details` | `package_id` (required), `asset_id` (commands for one asset), `hostname`, `limit`, `offset` |
 | View categories | Resource: `spektion://software-categories` | N/A |
 | View publishers | Resource: `spektion://software-publishers` | N/A |
