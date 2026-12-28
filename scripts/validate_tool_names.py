@@ -12,8 +12,8 @@ import re
 import sys
 from pathlib import Path
 
-# Canonical MCP-visible tools (LaneBoth + LaneMCP), spektionapi origin/master 2026-12-18
-# plus the two package tools added with it.
+# Canonical MCP-visible tools (LaneBoth + LaneMCP): spektionapi origin/master as of
+# 2026-12-18, plus search_packages and get_package_details from spektionapi PR 520.
 CANONICAL_TOOLS = {
     "search_assets",
     "search_vulnerabilities",
@@ -53,7 +53,7 @@ ALLOWLIST = {
     "get_vulnerability_detection_signatures",
 }
 
-TOKEN_RE = re.compile(r"\b(?:search|get|query|count)_[a-z0-9_]+\b")
+TOKEN_RE = re.compile(r"\b(?:search|get|query|count|list)_[a-z0-9_]+\b")
 
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")

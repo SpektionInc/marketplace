@@ -1,6 +1,6 @@
 ---
 name: software-risk-analysis
-description: Analyze and prioritize software portfolio risk by combining CVE exposure, runtime detections, network behavior, and deployment breadth. Identifies the riskiest software products and produces actionable risk rankings.
+description: Analyze and prioritize software portfolio risk by combining CVE exposure, runtime detections, network behavior, deployment breadth, and open-source package (supply-chain) exposure such as malicious npm packages. Identifies the riskiest software products and produces actionable risk rankings.
 ---
 
 # Software Risk Analysis
@@ -92,9 +92,11 @@ Installed software is not the only supply-chain surface: projects on the fleet p
 
 - **`intelligence_status` has three values, and only one of them is a finding.** `known_issues` means an advisory matched. `no_known_issues` means the package was checked and nothing matched. `not_checked` means it was never compared with the feed (a private registry, or the feed was unavailable): report it as unchecked, never as safe.
 - For each flagged package, call `get_package_details` with its `package_id` to list the assets carrying it, with hostname, domain, IP, score and Business Impact tier.
+- **Unchecked packages need their own search.** `finding_status` cannot return them: `known` needs an advisory match, and `none` means checked and clean. To list them, call `search_packages` without `finding_status`, page through with `offset`, and keep the rows whose `intelligence_status` is `not_checked`. Use the same asset scope as the main search.
 - The same call returns each advisory in full: `details`, `affects_all_versions`, `affected_versions`, `affected_ranges` and `references`. In a range, `fixed_in` is the first fixed version and `affected_through` the last affected one; either can be null. Recommend an upgrade only to a `fixed_in` version. When the advisory affects all versions, or names no fixed version, recommend removing the package instead. Malicious-package advisories usually have no fix.
 - To ask about one machine or group of machines, pass `hostname` to `search_packages`. `asset_count` and the seen dates then cover only matching assets.
-- Pass `asset_id` as well only when the question is who installed it or from which project folder: the response then lists that asset's commands with time, username and working directory, which identify people.
+- **Every call is independent and inherits no filter.** Pass the same `hostname` and asset filters (`asset_tags`, `asset_importance`, `asset_type`) on each `get_package_details` call and each further page. Otherwise a report scoped to `prod` machines lists `dev` machines too.
+- Pass `asset_id` as well only when the question is who worked in the projects that use the package, or which project folders. The response then lists package-manager commands on that asset, in projects whose lockfile includes the package, with time, username and working directory. A command may have installed something else in the same project, so never name someone as the package's installer from these rows. They identify people.
 - Page both tools with `offset` while `truncated` is true; counts cover only assets the caller can see, within any asset scope.
 
 **Server compatibility:** both tools need a server release from December 2026 or later. If the tool list does not include `search_packages`, skip this step and say package intelligence is unavailable on this server; do not report "no malicious packages".
